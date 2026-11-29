@@ -1158,7 +1158,8 @@ noom_Exit noom_unaryop(noom_LuaVM* vm, noom_UnaryOp op) {
 		if ((e = noomV_getStackValue(vm, -1, &val))) return e;
 		switch (val.tag) {
 		case NOOMV_VINT:
-			val.integer = -val.integer;
+			// cast to unsigned to make overflow defined
+			val.integer = -(noom_uint_t)val.integer;
 			break;
 		case NOOMV_VNUM:
 			val.number = -val.number;
@@ -1233,8 +1234,8 @@ noom_Exit noom_binop(noom_LuaVM* vm, noom_BinOp op) {
 	case NOOM_BIN_MLT:
 	case NOOM_BIN_MOD:
 	{
-		noom_uint_t u;
-		noom_uint_t v;
+		noom_int_t u;
+		noom_int_t v;
 		noom_float_t x;
 		noom_float_t y;
 		bool use_ints = true;
@@ -1294,7 +1295,13 @@ noom_Exit noom_binop(noom_LuaVM* vm, noom_BinOp op) {
 			if (use_ints) {
 				if (v == 0)
 					return noom_errorf(vm, "attempted to perform integer modulo 0");
-				val.integer = u % v;
+				if (v == -1)
+					val.integer = 0;
+				else {
+					val.integer = u % v;
+					if (val.integer != 0 && (val.integer ^ v) < 0)
+						val.integer += v;
+				}
 			} else
 				val.number = fmod(x, y);
 			break;
@@ -1351,8 +1358,8 @@ noom_Exit noom_binop(noom_LuaVM* vm, noom_BinOp op) {
 
 	case NOOM_BIN_IDIV:
 	{
-		noom_uint_t x;
-		noom_uint_t y;
+		noom_int_t x;
+		noom_int_t y;
 		noom_cast2num(vm, -2);
 		noom_cast2num(vm, -1);
 		if ((e = noomV_getStackValue(vm, -2, &a))) return e;
@@ -1390,7 +1397,14 @@ noom_Exit noom_binop(noom_LuaVM* vm, noom_BinOp op) {
 			return noom_errorf(vm, "attempted to divide by 0");
 
 		val.tag = NOOMV_VINT;
+		if (y == -1) {
+			val.integer = -(noom_uint_t)x;
+			break;
+		}
+
 		val.integer = x / y;
+		if ((x ^ y) < 0 && x % y != 0)
+			val.integer--;
 
 		break;
 	}
