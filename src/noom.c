@@ -153,7 +153,7 @@ PUBLIC_EXECUTION /* !!!!!!!!!!!!! */
 
 #ifdef COMPILER_OUTPUT
 	const noomV_Function* f = NULL;
-	
+
 	if(peak.obj->tag == NOOMV_OFUNC) f = (noomV_Function*)peak.obj;
 	else f = (noomV_Function*)((noomV_Closure*)peak.obj)->proto.obj;
 
