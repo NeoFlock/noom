@@ -782,6 +782,19 @@ noom_Exit noomV_runCodeResumed(noom_LuaVM* vm, noom_Exit status, void* _ctx) {
 				if (e) return e;
 			}
 			break;
+		case NOOMV_INSTR_SETVAL:
+			{
+				noomV_Value value;
+				e = noomV_getStackValue(vm, noom_getstacksize(vm)-1, &value);
+				if (e) return e;
+
+				e = noomV_setStackValue(vm, inst.us, value);
+				if (e) return e;
+				
+				e = noom_pop(vm);
+				if (e) return e;
+			}
+			break;
 		case NOOMV_INSTR_PUSHINT:
 			{
 				e = noom_pushint(vm, inst.ss);
@@ -932,6 +945,46 @@ noom_Exit noomV_runCodeResumed(noom_LuaVM* vm, noom_Exit status, void* _ctx) {
 		case NOOMV_INSTR_ROTATE:
 			{
 				e = noom_rotate(vm, inst.a, inst.ss);
+				if (e) return e;
+			}
+			break;
+		case NOOMV_INSTR_JMP:
+			{
+				noom_uint_t T = (inst.a << 16) + inst.us;
+				cf->pc = T;
+			}
+			break;
+		case NOOMV_INSTR_CJMP:
+			{
+				noom_uint_t T = (inst.a << 16) + inst.us;
+				noomV_Value thingy;
+				e = noom_cast2truthy(vm, noom_getstacksize(vm)-1);
+				if (e) return e;
+				e = noomV_getStackValue(vm, noom_getstacksize(vm)-1, &thingy);
+				if (e) return e;
+				
+				if (thingy.tag == NOOMV_VBOOL && thingy.boolean == true) {
+					cf->pc = T;
+				}
+
+				e = noom_pop(vm);
+				if (e) return e;
+			}
+			break;
+		case NOOMV_INSTR_CNJMP:
+			{
+				noom_uint_t T = (inst.a << 16) + inst.us;
+				noomV_Value thingy;
+				e = noom_cast2truthy(vm, noom_getstacksize(vm)-1);
+				if (e) return e;
+				e = noomV_getStackValue(vm, noom_getstacksize(vm)-1, &thingy);
+				if (e) return e;
+				
+				if (thingy.tag == NOOMV_VBOOL && thingy.boolean == false) {
+					cf->pc = T;
+				}
+
+				e = noom_pop(vm);
 				if (e) return e;
 			}
 			break;

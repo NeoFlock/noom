@@ -1589,10 +1589,10 @@ noom_Exit noomC_add_stuff_to_function(noom_LuaVM* vm, noomC_Compiler* compiler, 
 		noom_uint_t loop_start = func->codesize;
 
 		if ((result = noomC_compile_expr(vm, compiler, parser, func, node->subnodes[0], 1))) return result;
-		compiler->curstack--;
 
 		noom_uint_t exit_jmp = func->codesize;
 		if ((result = noomC_emit_AuD(compiler, NOOMV_INSTR_CNJMP, 0, 0))) return result;
+		compiler->curstack--;
 
 		if (compiler->loopDepth >= NOOMC_MAXLOOPDEPTH) return noom_errorf(vm, "loops too nested, max of %d", NOOMC_MAXLOOPDEPTH);
 		compiler->loopBreakBase[compiler->loopDepth++] = compiler->breakPatchCount;
