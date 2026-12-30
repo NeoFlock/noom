@@ -412,6 +412,10 @@ noomP_Node* noomP_parseComplexExpression(noomP_Parser* parser, noomP_Node* snode
 				noom_uint_t sym_loc = token.offset;
 
 				if (noomP_peek(parser, &token)) return 0; // get method name
+				if (token.type != NOOML_TOKEN_IDENTIFIER) {
+					parser->error_state = NOOMP_ERROR_EXPECTED_METHOD_CALL;
+					return 0;
+				}
 				noom_uint_t method = token.offset;
 				noomP_skip(parser, &token);
 
@@ -478,6 +482,7 @@ noomP_Node* noomP_parseComplexExpression(noomP_Parser* parser, noomP_Node* snode
 
 					if (noomP_addSubnode(parser, new, str)) return 0;
 				} else {
+					parser->error_state = NOOMP_ERROR_EXPECTED_METHOD_CALL_ARGS;
 					return 0; // unexpected :(
 				}
 

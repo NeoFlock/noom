@@ -30,7 +30,7 @@ for _, f in ipairs(libFiles) do table.insert(files, f) end
 for _, f in ipairs(mainFiles) do table.insert(files, f) end
 
 -- i love build scripts i love build scripts i love build scripts scripts build love i script build love me i love script build i script love build
-local isBlendi = os.getenv("USER") == "blendi"
+local no_sanitizer = false
 local separator = package.config:sub(1, 1)
 -- win mean and lean!!!!
 local windows = separator == '\\'
@@ -225,8 +225,7 @@ if commands.build then
 
 	local coolArgs = { optLevel, '-Iinclude' }
 
-	-- Why does blendi even need that bro 😭🙏 Do not run noom on your RISC-V shi
-	if not isBlendi then table.insert(coolArgs, '-fsanitize=undefined,address') end
+	if not no_sanitizer then table.insert(coolArgs, '-fsanitize=undefined,address') end
 	if not uselibc then table.insert(coolArgs, '-DNOOM_NO_LIBC') end
 	local coolerArgs = table.concat(coolArgs, ' ')
 
