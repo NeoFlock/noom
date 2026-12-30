@@ -931,7 +931,10 @@ noom_Exit noomV_runCodeResumed(noom_LuaVM* vm, noom_Exit status, void* _ctx) {
 			break;
 		default:
 			{
-				return noom_errorf(vm, "invalid bytecode: 0x%x", inst.op);
+				if (inst.op < NOOMV_INSTR_NOP2 && (noomV_disInfo[inst.op].name != NULL))
+					return noom_errorf(vm, "invalid bytecode: %s", noomV_disInfo[inst.op].name);
+				else
+					return noom_errorf(vm, "invalid bytecode: 0x%x", inst.op);
 			}
 			break;
 		}
