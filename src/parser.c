@@ -495,11 +495,16 @@ noomP_Node* noomP_parseComplexExpression(noomP_Parser* parser, noomP_Node* snode
 			// string call
 			noomP_Node* new = noomP_allocNode(parser);
 			if (new == 0) return 0;
-
 			new->type = NOOMP_NODE_STRINGCALL;
-			new->source_offset = token.offset;
+			new->source_offset = snode->source_offset;
+
+			noomP_Node* str = noomP_allocNode(parser);
+			if (str == 0) return 0;
+			str->type = NOOMP_NODE_STRINGLITERAL;
+			str->source_offset = token.offset;
 
 			if (noomP_addSubnode(parser, new, node)) return 0;
+			if (noomP_addSubnode(parser, new, str)) return 0;
 
 			node = new;
 		} else {
