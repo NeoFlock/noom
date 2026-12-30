@@ -234,7 +234,7 @@ noom_Exit noom_copyto(noom_LuaVM* vm, noom_slot_t dst, noom_slot_t src);
 // This means that writes to either are reflected in both.
 noom_Exit noom_linkto(noom_LuaVM* vm, noom_slot_t dst, noom_slot_t src);
 // Stack rotation
-noom_Exit noom_rotate(noom_LuaVM* vm, noom_int_t amount);
+noom_Exit noom_rotate(noom_LuaVM* vm, noom_uint_t count, noom_int_t shift_amount);
 
 // Operations
 

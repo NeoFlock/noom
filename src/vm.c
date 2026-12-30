@@ -929,6 +929,12 @@ noom_Exit noomV_runCodeResumed(noom_LuaVM* vm, noom_Exit status, void* _ctx) {
 				}
 			}
 			break;
+		case NOOMV_INSTR_ROTATE:
+			{
+				e = noom_rotate(vm, inst.a, inst.ss);
+				if (e) return e;
+			}
+			break;
 		default:
 			{
 				if (inst.op < NOOMV_INSTR_NOP2 && (noomV_disInfo[inst.op].name != NULL))
@@ -1008,6 +1014,37 @@ noom_Exit noom_settable(noom_LuaVM* vm) {
 	if ((result = noomV_rawsetTable(vm, (noomV_Table*)tobj, key, value))) return result;
 
 	return noom_popn(vm, 3);
+}
+
+noom_Exit noom_rotate(noom_LuaVM* vm, noom_uint_t count, noom_int_t shift_amount) {
+	noom_Exit result; // genuinely who tf let me write this code
+	noomV_Value top;
+
+	if (count <= 1) return NOOM_OK; // nothing to do...
+	if (noom_getstacksize(vm) < count) return noom_errorf(vm, "stack underflow"); // fuck you
+
+	shift_amount %= count;
+	if (shift_amount < 0) shift_amount += count; // idk this probably works lol
+
+	for (noom_uint_t j = 0; j < shift_amount; j++) {
+
+		if ((result = noomV_getStackValue(vm, noom_getstacksize(vm)-1, &top))) return result;
+
+		noomV_Value temp;
+
+		for (noom_int_t i = (count-2); i >= 0; i--) {
+			noom_slot_t slot = noom_getstacksize(vm) - count + i;
+			noom_slot_t next_slot = slot + 1;
+
+			if ((result = noomV_getStackValue(vm, slot, &temp))) return result;
+			if ((result = noomV_setStackValue(vm, next_slot, temp))) return result;
+		}
+
+		if ((result = noomV_setStackValue(vm, noom_getstacksize(vm) - count, top))) return result;
+
+	}
+
+	return NOOM_OK;
 }
 
 noom_Exit noom_tolstring(noom_LuaVM* vm, noom_slot_t x, const char** s, noom_uint_t* len) {
@@ -1594,6 +1631,8 @@ noom_Exit noom_callk(noom_LuaVM* vm, noom_uint_t argc, noom_int_t retc, noom_KFu
 		upvals = c->upvals;
 	}
 
+	noom_slot_t stack_start = noom_getstacksize(vm);
+
 	if (v.tag == NOOMV_VCFUNC) {
 		noomV_CallFrame cf = {
 			.funcIdx = thrd->stacklen - argc - 1,
@@ -1652,6 +1691,24 @@ noom_Exit noom_callk(noom_LuaVM* vm, noom_uint_t argc, noom_int_t retc, noom_KFu
 	// mf yielded :anger:
 	if (e == NOOM_YIELD) return NOOM_YIELD;
 	thrd->calldepth--;
+
+	noom_slot_t stack_end = noom_getstacksize(vm);
+
+	noom_int_t return_count = stack_end - stack_start;
+	if (return_count < 0) return noom_errorf(vm, "the function ate arguments instead of returning please send help i'm scared");
+
+	noom_Exit result;
+	// rotate it all so that we have all the returns before all the other crap
+	if ((result = noom_rotate(vm, return_count + argc + 1, return_count))) return result;
+	if ((result = noom_popn(vm, argc + 1))) return result;
+
+	if (return_count > retc) {
+		// pop more shit because we got the wrong amount
+		if ((result = noom_popn(vm, return_count - retc))) return result;
+	} else if (retc > return_count) {
+		// add some nils cause it wants more shi
+		if ((result = noom_pushnils(vm, retc - return_count))) return result;
+	}
 
 	return e;
 }
