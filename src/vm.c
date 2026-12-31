@@ -988,6 +988,115 @@ noom_Exit noomV_runCodeResumed(noom_LuaVM* vm, noom_Exit status, void* _ctx) {
 				if (e) return e;
 			}
 			break;
+		case NOOMV_INSTR_ITER:
+			{
+				// TODO: see if should be moved to seperate function; it's big
+				noomV_Value i;
+				noomV_Value n;
+				noomV_Value step;
+
+				// TODO: maybe check enough values are there? i can't be fucked rn
+				e = noomV_getStackValue(vm, noom_getstacksize(vm)-3, &i);
+				if (e) return e;
+				e = noomV_getStackValue(vm, noom_getstacksize(vm)-2, &n);
+				if (e) return e;
+				e = noomV_getStackValue(vm, noom_getstacksize(vm)-1, &step);
+				if (e) return e;
+
+				e = noomV_pushRawValue(vm, i);
+				if (e) return e;
+				e = noomV_pushRawValue(vm, step);
+				if (e) return e;
+
+				e = noom_binop(vm, NOOM_BIN_ADD);
+				if (e) return e;
+
+				// stack is now: i, n, step, new_i
+				e = noom_rotate(vm, 4, 1);
+				if (e) return e;
+				// now: new_i, i, n, step
+				e = noom_rotate(vm, 3, 2);
+				if (e) return e;
+				// now: new_i, n, step, i
+
+				// which is correct!
+				// but we aren't done...
+				noom_uint_t T = (inst.a << 16) + inst.us;
+
+				// gotta check if are done with looping
+
+				// sike we gotta check the sign first (which direction we're looping in. kill me.)
+
+				// sike we gotta check for zero first
+				e = noomV_pushRawValue(vm, step);
+				if (e) return e;
+				e = noom_pushnumber(vm, 0);
+				if (e) return e;
+
+				e = noom_binop(vm, NOOM_BIN_EQL);
+				if (e) return e;
+
+				noomV_Value error_c;
+				e = noomV_getStackValue(vm, noom_getstacksize(vm)-1, &error_c);
+				if (e) return e;
+
+				if (error_c.tag != NOOMV_VBOOL) return noom_errorf(vm, "comparison in for loop returned non-boolean");
+				bool should_error = error_c.boolean;
+				
+				e = noom_pop(vm); // can now be removed, as the data has been gotten
+				if (e) return e;
+
+				// if this is zero, the loop would never end or never start which are both useless; so just error
+				if (should_error) return noom_errorf(vm, "step in 'for' is zero");
+
+
+				// okay, NOW we check for the sign
+				e = noomV_pushRawValue(vm, step);
+				if (e) return e;
+				e = noom_pushnumber(vm, 0);
+				if (e) return e;
+
+				e = noom_binop(vm, NOOM_BIN_GREATER);
+				if (e) return e;
+
+				noomV_Value sign_v;
+				e = noomV_getStackValue(vm, noom_getstacksize(vm)-1, &sign_v);
+				if (e) return e;
+
+				if (sign_v.tag != NOOMV_VBOOL) return noom_errorf(vm, "comparison in for loop returned non-boolean");
+				bool sign = sign_v.boolean;
+
+				e = noom_pop(vm); // can now be removed, as the data has been gotten
+				if (e) return e;
+				
+				
+				e = noomV_pushRawValue(vm, i); // push i again
+				if (e) return e;
+				e = noomV_pushRawValue(vm, n); // and the limit
+				if (e) return e;
+
+				e = noom_binop(vm, sign ? NOOM_BIN_GREATER : NOOM_BIN_LESS); // check if past limit
+				if (e) return e;
+
+				noomV_Value check;
+				e = noomV_getStackValue(vm, noom_getstacksize(vm)-1, &check);
+				if (e) return e;
+
+				if (check.tag != NOOMV_VBOOL) return noom_errorf(vm, "comparison in for loop returned non-boolean");
+				bool is_past = check.boolean;
+				
+				e = noom_pop(vm); // can now be removed, as the data has been gotten
+				if (e) return e;
+
+				if (is_past) cf->pc = T;
+			}
+			break;
+		case NOOMV_INSTR_SETSTACK:
+			{
+				e = noom_setstacksize(vm, inst.us);
+				if (e) return e;
+			}
+			break;
 		default:
 			{
 				if (inst.op < NOOMV_INSTR_NOP2 && (noomV_disInfo[inst.op].name != NULL))
