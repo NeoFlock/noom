@@ -1755,12 +1755,14 @@ noom_Exit noom_callk(noom_LuaVM* vm, noom_uint_t argc, noom_int_t retc, noom_KFu
 	if ((result = noom_rotate(vm, return_count + argc + 1, return_count))) return result;
 	if ((result = noom_popn(vm, argc + 1))) return result;
 
-	if (return_count > retc) {
-		// pop more shit because we got the wrong amount
-		if ((result = noom_popn(vm, return_count - retc))) return result;
-	} else if (retc > return_count) {
-		// add some nils cause it wants more shi
-		if ((result = noom_pushnils(vm, retc - return_count))) return result;
+	if (retc >= 0) {
+		if (return_count > retc) {
+			// pop more shit because we got the wrong amount
+			if ((result = noom_popn(vm, return_count - retc))) return result;
+		} else if (retc > return_count) {
+			// add some nils cause it wants more shi
+			if ((result = noom_pushnils(vm, retc - return_count))) return result;
+		}
 	}
 
 	return e;
