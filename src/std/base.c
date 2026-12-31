@@ -17,7 +17,7 @@ noom_Exit noom_base_print(noom_LuaVM* vm) {
 		if ((result = noom_tolstring(vm, i, &s, &len))) return result;
 
 		fwrite(s, sizeof(char), len, stdout);
-		fwrite(&tab, sizeof(char), 1, stdout);
+		if (i != (stack_size-1)) fwrite(&tab, sizeof(char), 1, stdout);
 	}
 
 	fwrite(&nl, sizeof(char), 1, stdout);
