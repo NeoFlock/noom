@@ -1097,6 +1097,81 @@ noom_Exit noomV_runCodeResumed(noom_LuaVM* vm, noom_Exit status, void* _ctx) {
 				if (e) return e;
 			}
 			break;
+		case NOOMV_INSTR_CONCAT:
+			{
+				// TODO: put in helper func?
+				noom_uint_t amount = inst.us + 1;
+
+				noom_uint_t len = 0;
+				
+				for (noom_uint_t i = 0; i < amount; i++) {
+					noomV_Value temp;
+					e = noomV_getStackValue(vm, noom_getstacksize(vm)-amount+i, &temp);
+					if (e) return e;
+
+					// if (temp.tag != NOOMV_VOBJ) return noom_errorf(vm, "operand to concat is not a string");
+					if (temp.tag == NOOMV_VNUM || temp.tag == NOOMV_VINT) {
+						e = noom_cast2str(vm, noom_getstacksize(vm)-amount+i);
+						if (e) return e;
+						
+						noomV_Value new_str;
+						e = noomV_getStackValue(vm, noom_getstacksize(vm)-amount+i, &new_str);
+						if (e) return e;
+
+						// don't think this can happen but whatever
+						if (new_str.tag != NOOMV_VOBJ) return noom_errorf(vm, "attempt to concatenate %s value", noomV_typeOfValue(new_str));
+
+						noomV_Object* obj = new_str.obj;
+						// same here
+						if (obj->tag != NOOMV_OSTR) return noom_errorf(vm, "attempt to concatenate %s value", noomV_typeOfValue(new_str));
+
+						noomV_String* string = (noomV_String*)obj;
+
+						len += string->len;
+					} else if (temp.tag == NOOMV_VOBJ) {
+						noomV_Object* obj = temp.obj;
+						if (obj->tag != NOOMV_OSTR) return noom_errorf(vm, "attempt to concatenate %s value", noomV_typeOfValue(temp));
+
+						noomV_String* string = (noomV_String*)obj;
+
+						len += string->len;
+					} else {
+						return noom_errorf(vm, "attempt to concatenate %s value", noomV_typeOfValue(temp));
+					}
+				}
+
+				// shamelessly copy-pasted from allocStr (can't use that because it memcpys and i don't have the shit for that yet)
+				noomV_String* s = (noomV_String*)noomV_allocObj(vm, NOOMV_OSTR, sizeof(noomV_String) + len + 1);
+				if (s == 0) return noom_erroroom(vm);
+				s->len = len;
+				s->hash = 0;
+
+				noom_uint_t done = 0;
+				// time to copy all the data in. will assume it's all already strings (if it's not something went VERY wrong)
+				for (noom_uint_t i = 0; i < amount; i++) {
+					noomV_Value val;
+					e = noomV_getStackValue(vm, noom_getstacksize(vm)-amount+i, &val);
+					if (e) return e;
+
+					noomV_String* str = (noomV_String*)val.obj; // again, just assuming
+
+					noom_memcpy(s->data + done, str->data, str->len);
+					done += str->len;
+				}
+
+				s->data[len] = '\0';
+
+				e = noom_popn(vm, amount);
+				if (e) return e;
+
+				noomV_Value output;
+				output.tag = NOOMV_VOBJ;
+				output.obj = (noomV_Object*)s;
+
+				e = noomV_pushRawValue(vm, output);
+				if (e) return e;
+			}
+			break;
 		default:
 			{
 				if (inst.op < NOOMV_INSTR_NOP2 && (noomV_disInfo[inst.op].name != NULL))
