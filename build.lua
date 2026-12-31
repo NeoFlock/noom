@@ -332,15 +332,18 @@ if commands.build then
 		for thing_to_test in handle:lines() do
 			table.insert(things_to_test, thing_to_test)
 		end
+		handle:close()
+		local successes = 0
 		for i = 1, #things_to_test do
 			local interpreter = interpreters[things_to_test[i]:match("%d+")] or { lua = "lua", noom = "noom" }
 			io.write("[" .. i .. "/" .. #things_to_test .. "] " .. things_to_test[i] .. " ")
 			local luaOut = preadall(interpreter["lua"] .. " " .. things_to_test[i])
 			local noomOut = preadall(interpreter["noom"] .. " " .. things_to_test[i])
-			if (luaOut == noomOut) then io.write("+") 
+			if (luaOut == noomOut) then io.write("+") successes = successes + 1
 			else io.write("-\nLua output:\n" .. luaOut .. "\nNoom output:\n" .. noomOut) end
 			io.write("\n")
 		end
-		handle:close()
+
+		print("passed " .. tostring(successes) .. "/" .. tostring(#things_to_test) .. " tests.")
 	end
 end
