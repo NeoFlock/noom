@@ -1581,7 +1581,73 @@ noom_Exit noom_binop(noom_LuaVM* vm, noom_BinOp op) {
 	case NOOM_BIN_LESSEQL:
 	case NOOM_BIN_GREATER:
 	case NOOM_BIN_GREATEREQL:
-		return noom_errorf(vm, "comparison operators are unimplemented");
+	{
+		noom_int_t u;
+		noom_int_t v;
+		noom_float_t x;
+		noom_float_t y;
+		bool use_ints = true;
+		noom_cast2num(vm, -2);
+		noom_cast2num(vm, -1);
+		if ((e = noomV_getStackValue(vm, -2, &a))) return e;
+		if ((e = noomV_getStackValue(vm, -1, &b))) return e;
+		switch (a.tag) {
+		case NOOMV_VINT:
+			u = a.integer;
+			x = a.integer;
+			break;
+		case NOOMV_VNUM:
+			use_ints = false;
+			x = a.number;
+			break;
+		default:
+			return noom_errorf(vm, "attempted to perform arithmetic operation on value of type %s", noomV_typeOfValue(a));
+		}
+		switch (b.tag) {
+		case NOOMV_VINT:
+			v = b.integer;
+			y = b.integer;
+			break;
+		case NOOMV_VNUM:
+			use_ints = false;
+			y = b.number;
+			break;
+		default:
+			return noom_errorf(vm, "attempted to perform arithmetic operation on value of type %s", noomV_typeOfValue(b));
+		}
+
+		val.tag = NOOMV_VBOOL;
+		switch (op) {
+		case NOOM_BIN_LESS:
+			if (use_ints)
+				val.boolean = u < v;
+			else
+				val.boolean = x < y;
+			break;
+		case NOOM_BIN_LESSEQL:
+			if (use_ints)
+				val.boolean = u <= v;
+			else
+				val.boolean = x <= y;
+			break;
+		case NOOM_BIN_GREATER:
+			if (use_ints)
+				val.boolean = u > v;
+			else
+				val.boolean = x > y;
+			break;
+		case NOOM_BIN_GREATEREQL:
+			if (use_ints)
+				val.boolean = u >= v;
+			else
+				val.boolean = x >= y;
+			break;
+		default:
+			return noom_errorf(vm, "how did we get here 2??? ub? grep for: 357458");
+		}
+
+		break;
+	}
 	case NOOM_BIN_BAND:
 	case NOOM_BIN_BOR:
 	case NOOM_BIN_BXOR:
