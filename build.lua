@@ -338,7 +338,8 @@ if commands.build then
 			local interpreter = interpreters[things_to_test[i]:match("%d+")] or { lua = "lua", noom = "noom" }
 			io.write("[" .. i .. "/" .. #things_to_test .. "] " .. things_to_test[i] .. " ")
 			local luaOut = preadall(interpreter["lua"] .. " " .. things_to_test[i])
-			local noomOut = preadall(interpreter["noom"] .. " " .. things_to_test[i])
+                        -- Remove timeout 1s when yielding gets implemented so noom shuts itself on its own
+			local noomOut = preadall("timeout 1s " .. interpreter["noom"] .. " " .. things_to_test[i])
 			if (luaOut == noomOut) then io.write("+") successes = successes + 1
 			else io.write("-\nLua output:\n" .. luaOut .. "\nNoom output:\n" .. noomOut) end
 			io.write("\n")

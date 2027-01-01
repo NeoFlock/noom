@@ -172,6 +172,7 @@ int main(int argc, char** argv) {
 		const char* script_path;
 		bool do_i_already_know_what_to_do;
 		noom_LuaVersion lua_version;
+		bool no_inform;
 	} params = {0};
 
 	if (argc < 2) {
@@ -251,6 +252,11 @@ int main(int argc, char** argv) {
 			continue;
 		}
 
+		if (argv[i][1] == 'N') {
+			params.no_inform = true;
+			continue;
+		}
+
 		if (argv[i][1] == 'v') {
 			puts(NOOM_VERSION_TEXT);
 			return 0;
@@ -259,7 +265,7 @@ int main(int argc, char** argv) {
 		err = "unknown option";
 		goto die;
 	}
-	if (params.lua_version != 0) {
+	if (params.lua_version != 0 || params.no_inform) {
 		if (!params.do_i_already_know_what_to_do) {
 			params.enter_repl = 1;
 			params.do_i_already_know_what_to_do = 1;
@@ -293,7 +299,7 @@ int main(int argc, char** argv) {
 		return e;
 	}
 	if (params.enter_repl) {
-		puts(NOOM_VERSION_TEXT);
+		if (!params.no_inform) puts(NOOM_VERSION_TEXT);
 		for (;;) {
 			char code[4096];
 			if (read_prompt(code, sizeof(code), "> ", 1)) return 0;
@@ -310,7 +316,8 @@ die:
 	                "  -                execute stdin\n"
 	                "  -e stat          execute string 'stat'\n"
 	                "  -v               show version\n"
-	                "  -l [51|52|53|54] select lua version\n",
+	                "  -l [51|52|53|54] select lua version\n"
+	                "  -N               do not show copyright in REPL\n",
 	        argv[0],
 	        err,
 	        argv[0]);
