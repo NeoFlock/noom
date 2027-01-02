@@ -416,6 +416,18 @@ noom_Exit noomV_rawsetTable(noom_LuaVM* vm, noomV_Table* t, noomV_Value key, noo
 		}
 		// unallocated!
 		if (key2.tag == NOOMV_VNIL) {
+			// t->len needs to be an upper bound of where shit can be; otherwise shit bad
+			if (key.tag == NOOMV_VINT) {
+				if (key.integer > t->len) t->len = key.integer;
+			} else if (key.tag == NOOMV_VNUM) {
+				// thanks lex for this code. TODO: check if correct here
+				if (!(!(INTPTR_MIN <= key.number) || !(key.number < (noom_float_t)INTPTR_MAX) || !(key.number == (noom_int_t)key.number))) {
+					// has integer representation.
+					noom_int_t integer = key.number;
+					if (integer > t->len) t->len = integer;
+				}
+			}
+	
 			t->entrydata[idx] = key;
 			t->entrydata[idx + t->entries] = val;
 			return NOOM_OK;
@@ -1853,7 +1865,7 @@ noom_Exit noom_binop(noom_LuaVM* vm, noom_BinOp op) {
 			if (!(INTPTR_MIN <= a.number) || !(a.number < (noom_float_t)INTPTR_MAX) || !(a.number == (noom_int_t)a.number)) {
 				return noom_errorf(vm, "number has no integer representation");
 			}
-			u = a.number;
+			u = (noom_int_t)a.number;
 			break;
 		default:
 			return noom_errorf(vm, "attempted to perform bitwise operation on value of type %s", noomV_typeOfValue(a));
@@ -1867,7 +1879,7 @@ noom_Exit noom_binop(noom_LuaVM* vm, noom_BinOp op) {
 			if (!(INTPTR_MIN <= b.number) || !(b.number < (noom_float_t)INTPTR_MAX)) {
 				return noom_errorf(vm, "number has no integer representation");
 			}
-			v = b.number;
+			v = (noom_int_t)b.number;
 			break;
 		default:
 			return noom_errorf(vm, "attempted to perform bitwise operation on value of type %s", noomV_typeOfValue(b));
