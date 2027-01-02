@@ -1116,7 +1116,7 @@ noom_Exit noomV_runCodeResumed(noom_LuaVM* vm, noom_Exit status, void* _ctx) {
 
 				noom_uint_t len = 0;
 				
-				for (noom_uint_t i = 0; i < amount; i++) {
+				for (noom_int_t i = amount-1; i >= 0; i--) {
 					noomV_Value temp;
 					e = noomV_getStackValue(vm, noom_getstacksize(vm)-amount+i, &temp);
 					if (e) return e;
@@ -1160,14 +1160,14 @@ noom_Exit noomV_runCodeResumed(noom_LuaVM* vm, noom_Exit status, void* _ctx) {
 
 				noom_uint_t done = 0;
 				// time to copy all the data in. will assume it's all already strings (if it's not something went VERY wrong)
-				for (noom_uint_t i = 0; i < amount; i++) {
+				for (noom_int_t i = amount-1; i >= 0; i--) {
 					noomV_Value val;
 					e = noomV_getStackValue(vm, noom_getstacksize(vm)-amount+i, &val);
 					if (e) return e;
 
 					noomV_String* str = (noomV_String*)val.obj; // again, just assuming
 
-					noom_memcpy(s->data + done, str->data, str->len);
+					noom_memcpy(s->data + len - str->len - done, str->data, str->len);
 					done += str->len;
 				}
 
